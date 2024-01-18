@@ -13,6 +13,7 @@ export interface Message {
 export interface Participant {
   leftChat: boolean;
   user: User;
+  countUnreadMessages: number;
 }
 
 export interface Conversation {
@@ -32,6 +33,9 @@ const ConversationApis = {
   }),
   getContactWithOwner: (ownerId: string):Promise<Conversation> => AxiosClient.get(`/conversation/current-user/contact/${ownerId}`),
   createCurrentUserConversation: (ownerId: string): Promise<Conversation> => AxiosClient.post(`/conversation/current-user/contact/${ownerId}`),
+  getSupportConversation: ():Promise<Conversation> => AxiosClient.get(`/conversation/current-user/support`),
+  createSupportConversation: (): Promise<Conversation> => AxiosClient.post(`/conversation/current-user/support`),
+  getParticipantsByConversationId: (conversationId: string): Promise<Participant[]> => AxiosClient.get(`/conversation/${conversationId}/participants`),
 };
 
 export default ConversationApis;

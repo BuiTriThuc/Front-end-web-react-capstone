@@ -33,7 +33,7 @@ import ModalDeactiveResort from './components/modal/ModalDeactiveResort';
 import ModalMaintanceResort from './components/modal/ModalMaintanceResort';
 import ModalEditResortAmenities from './components/modal/ModalEditResortAmenities';
 import ModalChangeStatusIssue from './components/modal/ModalChangeStatusIssue';
-import GetUserWallet from './actions/getUserWallet';
+import HelpSpeedDial from '@/app/components/speed-dial/HelpSpeedDial';
 
 const font = Poppins({
   subsets: ['latin'],
@@ -86,6 +86,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
                   {children}
                 </Suspense>
+                {currentUser && currentUser.role.roleId != 1 && currentUser.role.roleId != 3 &&
+                  <HelpSpeedDial currentUser={currentUser}/>}
                 <Footer />
               </GuestProvider>
             </DateRangeProvider>
