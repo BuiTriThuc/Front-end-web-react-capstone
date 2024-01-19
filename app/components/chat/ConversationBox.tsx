@@ -21,8 +21,8 @@ const ConversationBox: React.FC<ConversationBoxProps> = ({ data, selected, curre
     router.push(`/chat/${data.conversationId}`);
   }, [data.conversationId, router]);
 
-  const participant = data.participants.find(user => user.user.userId !== currentUser?.userId);
-  const unreadMessages = data.participants.find(user => user.user.userId === currentUser?.userId)?.countUnreadMessages ?? 0;
+  const participant = data?.participants?.find(user => user.user.userId !== currentUser?.userId);
+  const unreadMessages = data?.participants?.find(user => user.user.userId === currentUser?.userId)?.countUnreadMessages ?? 0;
   const hasUnreadMessages = unreadMessages > 0;
 
 
@@ -36,7 +36,7 @@ const ConversationBox: React.FC<ConversationBoxProps> = ({ data, selected, curre
     >
       <Badge color='error' badgeContent={unreadMessages} invisible={!hasUnreadMessages}>
         <div className='relative inline-block rounded-full overflow-hidden h-9 w-9 md:h-11 md:w-11'>
-          {data.participants.length > 2 ? <AvatarGroup name={data.conversationName} /> : (
+          {data?.participants?.length??0 > 2 ? <AvatarGroup name={data.conversationName} /> : (
             <Image
               alt='Avatar'
               src={participant?.user?.avatar ?? '/images/placeholder.jpg'}
@@ -49,7 +49,7 @@ const ConversationBox: React.FC<ConversationBoxProps> = ({ data, selected, curre
         <div className='focus:outline-none'>
           <div className='flex flex-row items-center justify-between '>
             <p className='basis-2/3 text-sm font-semibold text-gray-900 dark:text-white'>
-              {data.participants.length > 2 ? data.conversationName : participant?.user?.fullName || participant?.user?.username}
+              {data?.participants?.length??0 > 2 ? data.conversationName : participant?.user?.fullName || participant?.user?.username}
             </p>
             <div>
               {data.message?.createdOn && (
@@ -61,7 +61,7 @@ const ConversationBox: React.FC<ConversationBoxProps> = ({ data, selected, curre
           </div>
           <p
             className={clsx('text-sm font-medium line-clamp-3', hasUnreadMessages ? 'text-gray-800 dark:text-gray-400' : 'text-gray-500 dark:text-white')}>
-            {data.message?.authorId && data.participants.length > 0 &&
+            {data.message?.authorId && (data?.participants?.length??0) > 0 &&
               (data.message.authorId === currentUser?.userId ? 'You: ' :
                   (participant?.user?.fullName || participant?.user?.username || '') + ': '
               )}
