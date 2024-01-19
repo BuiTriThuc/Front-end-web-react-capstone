@@ -6,6 +6,7 @@ import { Booking } from '@/common/models';
 import ApartmentForRentApis from '@/app/components/map/apis/ApartmentForRentApis';
 import ExchangeContainer from '@/app/components/exchange/ExchangeContainer';
 import dayjs, { Dayjs } from 'dayjs';
+import mapExchangeStatusToNumber from '@/utils/exchangeStatusUtils';
 
 
 interface IParams {
@@ -30,20 +31,7 @@ const mapDate = (date: string | number[] | Dayjs | null | undefined): string | u
 
 
 
-export function mapExchangeStatusToNumber(status: string): number {
-  switch (status) {
-    case 'CONVERSATION':
-      return 0;
-    case 'PRE_CONFIRMATION':
-      return 1;
-    case 'CONFIRMATION':
-      return 2;
-    case 'SUCCESS':
-      return 3;
-    default:
-      return -1;
-  }
-}
+
 
 const exchangeId = async ({ params }: { params: IParams }) => {
   const currentUser = await GetCurrentUser();
