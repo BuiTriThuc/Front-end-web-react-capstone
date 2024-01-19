@@ -54,7 +54,7 @@ export const conversationSlice = createSlice({
             (participant) => participant?.user?.userId === state.currentUserId
           );
           if (participantIndex !== -1 && item?.participants && participantIndex) {
-            state.countUnreadMessages = state.countUnreadMessages - item?.participants[participantIndex]?.countUnreadMessages ?? 0;
+            state.countUnreadMessages = state.countUnreadMessages - (item?.participants[participantIndex]?.countUnreadMessages ?? 0);
             const updatedParticipant = {
               ...item.participants[participantIndex],
               countUnreadMessages: 0,
