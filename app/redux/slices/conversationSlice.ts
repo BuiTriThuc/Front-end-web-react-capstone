@@ -53,7 +53,7 @@ export const conversationSlice = createSlice({
           const participantIndex = item?.participants?.findIndex(
             (participant) => participant?.user?.userId === state.currentUserId
           );
-          if (participantIndex !== -1) {
+          if (participantIndex !== -1 && item?.participants && participantIndex) {
             state.countUnreadMessages = state.countUnreadMessages - item?.participants[participantIndex]?.countUnreadMessages ?? 0;
             const updatedParticipant = {
               ...item.participants[participantIndex],
@@ -62,9 +62,9 @@ export const conversationSlice = createSlice({
             return {
               ...item,
               participants: [
-                ...item.participants.slice(0, participantIndex),
+                ...item?.participants?.slice(0, participantIndex),
                 updatedParticipant,
-                ...item.participants.slice(participantIndex + 1),
+                ...item?.participants?.slice(participantIndex + 1),
               ],
             };
           }
@@ -86,7 +86,7 @@ export const conversationSlice = createSlice({
             (participant) => participant?.user?.userId === state.currentUserId
           );
 
-          if (participantIndex !== -1) {
+          if (participantIndex !== -1 && item?.participants && participantIndex) {
             state.countUnreadMessages = state.countUnreadMessages + increment - decrement;
             const updatedParticipant = {
               ...item.participants[participantIndex],
@@ -96,9 +96,9 @@ export const conversationSlice = createSlice({
             return {
               ...item,
               participants: [
-                ...item.participants.slice(0, participantIndex),
+                ...item?.participants.slice(0, participantIndex),
                 updatedParticipant,
-                ...item.participants.slice(participantIndex + 1),
+                ...item?.participants.slice(participantIndex + 1),
               ],
             };
           }

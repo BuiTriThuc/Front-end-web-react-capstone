@@ -75,8 +75,8 @@ const ConversationList: React.FC<ConversationListProps> = ({ initialItems, curre
   const filterConversationsByKeyword = (conversations: Conversation[], keyword: string) => {
     return conversations.filter(
       (item: Conversation) =>
-        item.conversationName?.includes(keyword) ||
-        item.participants.find((participant: Participant) =>
+        item?.conversationName?.includes(keyword) ||
+        item?.participants?.find((participant: Participant) =>
           participant?.user?.username?.includes(keyword),
         ),
     );
