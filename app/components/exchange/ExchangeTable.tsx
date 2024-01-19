@@ -1,19 +1,21 @@
 'use client';
 
-import useExchange from "@/app/hooks/useExchange";
-import { Layout, TableColumnsType } from "antd";
-import { useRef, useState } from "react";
-import { Badge, Dropdown, Space, Table } from 'antd';
-import { Avatar, AvatarProps } from "antd";
+import useExchange from '@/app/hooks/useExchange';
+import { Avatar, Button, Layout, Table, TableColumnsType, Tag } from 'antd';
+import React, { useEffect, useRef, useState } from 'react';
+import { Exchange } from '@/app/actions/ExchangeApis';
+import format from 'date-fns/format';
+import dayjs from 'dayjs';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 const { Header, Content, Footer, Sider } = Layout;
-
-
-type DataType = {
-  key: string;
-  exchanger: string;
-  status: string;
-  date: string;
+const statusColors = {
+  CONVERSATION: 'default',
+  PRE_CONFIRMATION: 'processing',
+  CONFIRMATION: 'success',
+  SUCCESS: 'success',
+  CANCEL: 'error',
 };
 
 interface ExpandedDataType {
@@ -25,51 +27,93 @@ interface ExpandedDataType {
   arrivalDate: string;
   departureDate: string;
 }
+
 interface ExchangeListProps {
-  initialItems?: any;
+  initialItems?: Exchange[];
   currentUser?: Object | any | null;
 }
+
+const isValidDate = (date: any): date is dayjs.Dayjs | string | number[] => dayjs.isDayjs(date) || typeof date === 'string' || (Array.isArray(date) && date.length === 3);
+
 
 const ExchangeTable: React.FC<ExchangeListProps> = ({ initialItems, currentUser }) => {
   const [collapsed, setCollapsed] = useState(false);
   const { exchangeId, isOpen } = useExchange();
   const [isModelOpen, setIsModelOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
+  const router = useRouter();
+  useEffect(() => {
+    console.log(initialItems);
+  }, []);
 
-  const columns: TableColumnsType<DataType> = [
+
+  const columns: TableColumnsType<Exchange> = [
     {
-      width: "3rem",
-      render: (_, record: DataType) => (
+      width: '3rem',
+      render: (_, record: Exchange) => (
         <Avatar
-          src="https://i.pravatar.cc/300"
-          size="large"
+          src={`${record?.requestUser?.avatar ?? '/images/placeholder.jpg'}`}
+          size='large'
         />
       ),
     },
     {
-      title: "Exchanger",
-      dataIndex: "exchanger",
-      sortDirections: ["descend", "ascend"],
-      sorter: (a, b) => a.exchanger.toString().localeCompare(b.exchanger.toString()),
+      title: 'Exchanger',
+      dataIndex: 'exchanger',
+      sortDirections: ['descend', 'ascend'],
+      render: (_, record: Exchange) => record?.requestUser?.username?.toString() ?? '',
+      sorter: (a, b) => (a.requestUser?.username ?? '').localeCompare(b?.requestUser?.username ?? ''),
+      onFilter: (value: string | number | boolean, record) => record?.requestUser?.username?.startsWith(value?.toString() ?? '')??false,
+      filterSearch: true,
     },
     {
-      title: "Status",
-      dataIndex: "status",
-      sortDirections: ["descend", "ascend"],
-      render: () => <Badge status="success" text="Finished" />,
-      sorter: (a, b) => a.status.toString().localeCompare(b.status.toString()),
+      title: 'Status',
+      dataIndex: 'status',
+      sortDirections: ['descend', 'ascend'],
+      render: (_, record: Exchange) =>
+        <Tag color={statusColors[record?.overallStatus] || 'default'}>
+          {record?.overallStatus}
+        </Tag>,
+      sorter: (a, b) => a.overallStatus.toString().localeCompare(b.overallStatus.toString()),
     },
     {
-      title: "Date",
-      dataIndex: "date",
-      render: (value: string) => new Date(value).toISOString().slice(0, 10),
-      sortDirections: ["descend", "ascend"],
-      sorter: (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+      title: 'Date',
+      dataIndex: 'date',
+      render: (value: string) => {
+        const date = new Date(value);
+        if (isNaN(date.getTime())) {
+          return '--/--/----';
+        }
+        return date.toISOString().slice(0, 10);
+      },
+      sortDirections: ['descend', 'ascend'],
+      sorter: (a, b) => (a.createdOn ? new Date(a.createdOn).getTime() : 0) - (b.createdOn ? new Date(b.createdOn).getTime() : 0),
     },
-    { title: 'Action', key: 'operation', render: () => <a>Detail</a> },
+    {
+      title: 'Last Modified',
+      dataIndex: 'dateModified',
+      render: (value: string) => {
+        const date = new Date(value);
+        if (isNaN(date.getTime())) {
+          return '--/--/----';
+        }
+        return date.toLocaleString().slice(0, 10);
+      },
+      sortDirections: ['descend', 'ascend'],
+      sorter: (a, b) => (a.lastModifiedOn ? new Date(a.lastModifiedOn).getTime() : 0) - (b.lastModifiedOn ? new Date(b.lastModifiedOn).getTime() : 0),
+    },
+    {
+      title: 'Action', key: 'operation', render: (_, record: Exchange) =>
+        <Link href={`/exchange/${record?.exchangeId}`} target='_blank'>
+          <Button type='link'>
+            Detail
+          </Button>
+        </Link>,
+
+    },
   ];
 
-  const expandedRowRender = () => {
+  const expandedRowRender = (record: any, expandedIndex: number, indent: number, expanded: boolean) => {
     const columns: TableColumnsType<ExpandedDataType> = [
       { title: 'Name', dataIndex: 'name', key: 'name' },
       { title: 'Resort', dataIndex: 'resortName', key: 'resortName' },
@@ -82,35 +126,37 @@ const ExchangeTable: React.FC<ExchangeListProps> = ({ initialItems, currentUser 
     const data = [];
     for (let i = 0; i < 2; ++i) {
       data.push({
-        key: i.toString(),
-        name: i % 2 === 0 ? 'Your trip' : `Exchanger ${i + 1}'s trip`,
-        resortName: `Premier Village Phu Quoc Resort Managed by AccorHotels ${i + 1}`,
-        property: `Sea view deluxe room ${i + 1}`,
-        apartmentId: `S.102${i + 1}`,
-        arrivalDate: `2023-01-${i + 1}`,
-        departureDate: `2023-01-${i + 5}`,
+        key: i.toString(),  // Add the 'key' property here
+        name: i % 2 === 0 ? 'Your trip' : `${record?.requestUser?.username}'s trip`,
+        resortName: i % 2 === 0
+          ? record?.availableTime?.availableTime?.coOwner?.property?.resort?.resortName ?? ''
+          : record?.requestAvailableTime?.availableTime?.coOwner?.property?.resort?.resortName ?? '',
+        property: i % 2 === 0
+          ? record?.availableTime?.availableTime?.coOwner?.property?.propertyName ?? ''
+          : record?.requestAvailableTime?.availableTime?.coOwner?.property?.propertyName ?? '',
+        apartmentId: i % 2 === 0
+          ? record?.availableTime?.availableTime?.coOwner?.roomId ?? ''
+          : record?.requestAvailableTime?.availableTime?.coOwner?.roomId ?? '',
+        arrivalDate: i % 2 === 0
+          ? isValidDate(record?.checkInDate) ? format(dayjs(record?.checkInDate?.toString())?.toDate(), 'eeee, MMMM dd, yyyy') : '--/--/----'
+          : isValidDate(record?.requestCheckInDate) ? format(dayjs(record?.requestCheckInDate?.toString())?.toDate() || new Date(), 'eeee, MMMM dd, yyyy') : '--/--/----',
+        departureDate: i % 2 === 0
+          ? isValidDate(record?.checkOutDate) ? format(dayjs(record?.checkOutDate?.toString())?.toDate(), 'eeee, MMMM dd, yyyy') : '--/--/----'
+          : isValidDate(record?.requestCheckOutDate) ? format(dayjs(record?.requestCheckOutDate?.toString())?.toDate() || new Date(), 'eeee, MMMM dd, yyyy') : '--/--/----',
       });
     }
 
-    return <Table columns={columns} dataSource={data} pagination={false} />;
+    return <Table columns={columns} dataSource={data ?? []} pagination={false} />;
   };
-  const data: DataType[] = [];
-  for (let i = 0; i < 20; ++i) {
-    data.push({
-      key: i.toString(),
-      exchanger: `Exchanger ${i + 1}`, // Change to a specific exchanger name or identifier
-      status: i % 2 === 0 ? 'approved' : 'pending', // Alternating between 'approved' and 'pending'
-      date: `2023-01-${i + 1} 12:00 PM`, // Change to a specific date and time
-    });
-  }
+  const data = initialItems ?? [];
 
   return (
     <>
-      {!isOpen&&<Table
+      {!isOpen && <Table
         columns={columns}
         expandable={{ defaultExpandAllRows: true, expandedRowRender }}
         dataSource={data}
-        size="middle"
+        size='middle'
       />}
     </>
   );

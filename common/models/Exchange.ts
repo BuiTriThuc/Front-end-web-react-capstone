@@ -11,5 +11,6 @@ export type Booking = {
   checkInDate: Dayjs | undefined | string;
   checkOutDate: Dayjs |undefined | string;
   numberOfGuest: number;
+  status?: number;
   userOfBookingRequests: UserOfBooking[];
 }

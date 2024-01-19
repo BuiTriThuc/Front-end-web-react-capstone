@@ -8,24 +8,48 @@ export interface Exchange {
   exchangeId: number;
   requestUserId: number;
   requestAvailableTimeId: number;
-  requestCheckInDate: Dayjs | undefined | string;
-  requestCheckOutDate: Dayjs | undefined | string;
+  requestCheckInDate: Dayjs | string | null | number[];
+  requestCheckOutDate: Dayjs | string | null | number[];
   requestTotalMember: number;
   requestStatus: "CONVERSATION" | "PRE_CONFIRMATION" | "CONFIRMATION" | "SUCCESS" | "CANCEL" | string;
   requestBookingId: number | undefined | null;
   userId: number;
   availableTimeId: number;
-  checkInDate: Dayjs | undefined | string;
-  checkOutDate: Dayjs | undefined | string;
+  checkInDate: Dayjs | string | null | number[];
+  checkOutDate: Dayjs | string | null | number[];
+  totalMember: number;
+  status: "CONVERSATION" | "PRE_CONFIRMATION" | "CONFIRMATION" | "SUCCESS" | "CANCEL" | string;
+  bookingId: number | undefined | null;
+  overallStatus: "CONVERSATION" | "PRE_CONFIRMATION" | "CONFIRMATION" | "SUCCESS" | "CANCEL";
+  requestAvailableTime?: any;
+  availableTime?: any;
+  requestUser?: User;
+  user?: User;
+  createdOn?:string;
+  lastModifiedOn?:string;
+}
+
+
+export interface ExchangeModel {
+  exchangeId: number;
+  requestUserId: number;
+  requestAvailableTimeId: number;
+  requestCheckInDate: Dayjs | string | null | number[];
+  requestCheckOutDate: Dayjs | string | null | number[];
+  requestTotalMember: number;
+  requestStatus: "CONVERSATION" | "PRE_CONFIRMATION" | "CONFIRMATION" | "SUCCESS" | "CANCEL" | string;
+  requestBookingId: number | undefined | null;
+  userId: number;
+  availableTimeId: number;
+  checkInDate: Dayjs | string | null | number[];
+  checkOutDate: Dayjs | string | null | number[];
   totalMember: number;
   status: "CONVERSATION" | "PRE_CONFIRMATION" | "CONFIRMATION" | "SUCCESS" | "CANCEL" | string;
   bookingId: number | undefined | null;
   overallStatus: "CONVERSATION" | "PRE_CONFIRMATION" | "CONFIRMATION" | "SUCCESS" | "CANCEL" | string;
-  requestAvailableTime?: ApartmentForRent;
-  availableTime?: ApartmentForRent;
-  requestUser?: User;
-  user?: User;
 }
+
+
 
 export interface ExchangeResponse {
   content: Exchange[];
@@ -58,10 +82,10 @@ export interface ExchangeUpdatingRequest {
 }
 
 const ExchangeApis = {
-  getCurrentUserExchanges: (): Promise<ExchangeResponse> => AxiosClient.get('/exchange/current-user'),
+  getCurrentUserExchanges: (): Promise<ExchangeResponse> => AxiosClient.get('/exchange/current-user?limit=20&offset=0&sortProps=exchangeId&sortDirection=desc'),
   createExchange: (requestBody: ExchangeCreatingRequest): Promise<any> =>
     AxiosClient.post('/exchange/create', requestBody),
-  getCurrentUserExchangeById: (exchangeId: string): Promise<Exchange> => AxiosClient.get(`/exchange/${exchangeId}`),
+  getCurrentUserExchangeById: (exchangeId: string): Promise<ExchangeModel> => AxiosClient.get(`/exchange/${exchangeId}`),
   updateExchange: (exchangeId: string, requestBody: ExchangeUpdatingRequest): Promise<any> =>
     AxiosClient.patch(`/exchange/${exchangeId}`, requestBody),
   approveExchange: (exchangeId: string): Promise<any> => AxiosClient.put(`/exchange/${exchangeId}/next-step`),

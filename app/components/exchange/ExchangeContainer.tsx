@@ -6,7 +6,7 @@ import Grid from '@mui/material/Unstable_Grid2';
 import Avatar from '@mui/material/Avatar';
 import { FilePond } from 'react-filepond';
 import { HiPaperAirplane, HiPhoto } from 'react-icons/hi2';
-import { Box, Tabs } from '@mui/material';
+import { Box, Tabs, Typography } from '@mui/material';
 import { FieldValues, SubmitHandler, useForm } from 'react-hook-form';
 import Stepper from '@mui/material/Stepper';
 import Step from '@mui/material/Step';
@@ -46,6 +46,7 @@ interface ExchangeContainerProps {
   exchangeTrip: Booking;
   yourAvailableTime: AvailableTime | null;
   exchangeAvailableTime: AvailableTime | null;
+  initialActiveStep: number;
 }
 
 const steps = ['Conversation', 'Pre-approval', 'Finalization'];
@@ -83,13 +84,17 @@ const ExchangeContainer: React.FC<ExchangeContainerProps> = ({
                                                                exchangeTrip,
                                                                yourAvailableTime,
                                                                exchangeAvailableTime,
+                                                               initialActiveStep,
                                                              }) => {
+  const [yourTripStatus, setYourTripStatus] = useState(yourTrip.status);
   const { exchangeId, client, loading, messages, activeStep, exchangeTripData } = useExchangeDetail({
     currentUser: currentUser,
     initialMessages: initialItems,
     conversationId: conversationId,
     exchangerId: exchangeTrip.userId.toString(),
     exchangeTrip: exchangeTrip,
+    initialActiveStep: initialActiveStep,
+    setYourTripStatus: setYourTripStatus,
   });
   const exchanger = users?.find((u) => u?.userId !== currentUser?.userId);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -142,6 +147,25 @@ const ExchangeContainer: React.FC<ExchangeContainerProps> = ({
   useEffect(() => {
     console.log(range[0].startDate);
     console.log(range[0].endDate);
+    if (range[0]?.startDate && range[0]?.endDate
+      && activeStep===0 && dayjs(range[0]?.endDate).isAfter(dayjs(range[0]?.startDate))){
+      ExchangeApis.updateExchange(exchangeId,
+        {
+          checkInDate: range[0]?.startDate?.toLocaleString(),
+          checkOutDate: range[0]?.endDate?.toLocaleString(),
+          totalMember: 1,
+          guestList: null,
+        } as ExchangeUpdatingRequest,
+      ).catch((response) => {
+        if (response && response?.response?.data) {
+          toast.error(response?.response?.data?.message);
+        } else {
+          console.log(response);
+          toast.error('Something went wrong!');
+        }
+      })
+    }
+
   }, [range]);
 
   const {
@@ -165,7 +189,6 @@ const ExchangeContainer: React.FC<ExchangeContainerProps> = ({
         handleOnChangeDateRangePicker(range[0]);
       })
       .catch(err => {
-        setIsYourAvailableTimeValid(false);
       });
   }, [exchangeId]);
 
@@ -186,20 +209,6 @@ const ExchangeContainer: React.FC<ExchangeContainerProps> = ({
   const hideCallendarOnClickOutside = (e: MouseEvent) => {
     if (refDateRange?.current && !(refDateRange?.current as Node)?.contains(e.target as Node)) {
       setOpenDateRange(false);
-      ExchangeApis.updateExchange(exchangeId,
-        {
-          checkInDate: range[0]?.startDate?.toString(),
-          checkOutDate: range[0]?.endDate?.toString(),
-          totalMember: 1,
-          guestList: null,
-        } as ExchangeUpdatingRequest,
-      ).catch((response) => {
-        if (response && response.response.data) {
-          toast.error(response.response.data.message);
-        } else {
-          toast.error('Something went wrong!');
-        }
-      })
     }
   };
 
@@ -207,6 +216,12 @@ const ExchangeContainer: React.FC<ExchangeContainerProps> = ({
     document.addEventListener('keydown', hideCallendarOnClickEscape, true);
     document.addEventListener('click', hideCallendarOnClickOutside, true);
   }, []);
+
+  useEffect(() => {
+    if(activeStep ===0){
+      setYourTripStatus(0);
+    }
+  }, [activeStep]);
 
 
   useEffect(() => {
@@ -227,7 +242,7 @@ const ExchangeContainer: React.FC<ExchangeContainerProps> = ({
         : undefined;
     const rangeTotalPrice = calculateTotalPrice(endDate, startDate, yourAvailableTime?.pricePerNight ?? 1);
     return exchangeTotalPrice !== undefined && rangeTotalPrice !== undefined
-      ? exchangeTotalPrice - rangeTotalPrice - exchangeTotalPrice * 0.05
+      ? (exchangeTotalPrice - rangeTotalPrice - exchangeTotalPrice * 0.05).toFixed(2)
       : '----';
   }, [exchangeTripData?.checkOutDate, exchangeTripData?.checkInDate, yourAvailableTime?.pricePerNight, range]);
 
@@ -264,6 +279,10 @@ const ExchangeContainer: React.FC<ExchangeContainerProps> = ({
 
   const handleNextStep = () => {
     ExchangeApis.approveExchange(exchangeId)
+      .then(()=>{
+        setYourTripStatus((prev)=> (prev??-1)+1);
+        toast.success('Exchange approved successfully!');
+      })
       .catch((response) => {
         if (response && response.response.data) {
           toast.error(response.response.data.message);
@@ -275,6 +294,10 @@ const ExchangeContainer: React.FC<ExchangeContainerProps> = ({
 
   const handlePreviousStep = () => {
     ExchangeApis.updateToPreviousStep(exchangeId)
+      .then(()=>{
+        setYourTripStatus(0);
+        toast.success('Exchange updated successfully!');
+      })
       .catch((response) => {
         if (response && response.response.data) {
           toast.error(response.response.data.message);
@@ -318,7 +341,16 @@ const ExchangeContainer: React.FC<ExchangeContainerProps> = ({
                   const stepProps: { completed?: boolean } = {};
                   const labelProps: {
                     optional?: React.ReactNode;
+                    error?: boolean;
                   } = {};
+                  if (activeStep===-1) {
+                    labelProps.optional = (
+                      <Typography variant="caption" color="error">
+                        Exchange cancelled
+                      </Typography>
+                    );
+                    labelProps.error = true;
+                  }
                   // if (label === 'Conversation') {
                   //   labelProps.optional = (
                   //     <Typography variant='caption' color='green'>
@@ -331,7 +363,7 @@ const ExchangeContainer: React.FC<ExchangeContainerProps> = ({
                   </Step>);
                 })}
               </Stepper>
-              {activeStep !== 3 && <button type='button'
+              {activeStep !== 3 && activeStep !== -1 && <button type='button'
                                            onClick={() => setConfirmCancelExchangeOpen(true)}
                                            className='text-white bg-[#FF9119] hover:bg-[#FF9119]/80 focus:ring-4 focus:outline-none focus:ring-[#FF9119]/50 font-medium rounded-lg text-sm px-4 py-2 text-center inline-flex items-center dark:hover:bg-[#FF9119]/80 dark:focus:ring-[#FF9119]/40'>
                 <svg className='w-4 h-4 me-2 -ms-1' aria-hidden='true' focusable='false' data-prefix='fab'
@@ -414,7 +446,7 @@ const ExchangeContainer: React.FC<ExchangeContainerProps> = ({
             </Tabs>
             <TabPanel className={'p-1 lg:p-2'} value='1'>
               <div className={'w-full h-full overflow-hidden flex flex-col gap-1'}>
-                {!isYourAvailableTimeValid && activeStep == 0 && <div
+                {!isYourAvailableTimeValid && activeStep === 0 && <div
                   className='bg-orange-100 border border-orange-400 text-orange-700 px-4 py-1 rounded relative w-fit'
                   role='alert'>
                   <span className='block sm:inline'>This apartment might be not available anymore.</span>
@@ -618,7 +650,7 @@ const ExchangeContainer: React.FC<ExchangeContainerProps> = ({
                   <Image width={18} height={18} src='/images/coin.png' alt='' />
                 </div>
                 <div className='flex flex-row justify-between'>
-                  {activeStep !== 3 && activeStep !== 2 &&
+                  {activeStep !== 3 && activeStep !== -1 && activeStep === (yourTripStatus??0) &&
                     <Button onClick={handleNextStep} variant='outlined' className={'max-w-[150px]'} color='warning'>
                       Approve
                     </Button>}

@@ -1,55 +1,85 @@
 import GetCurrentUser from '@/app/actions/getCurrentUser';
-import ExchangeContainer from '@/app/components/exchange/ExchangeContainer';
-import MessageApis from '@/app/actions/MessageApis';
-import ConversationApis from '@/app/actions/ConversationApis';
-import { Booking } from '@/common/models';
-import dayjs from 'dayjs';
-import ApartmentForRentApis from '@/app/components/map/apis/ApartmentForRentApis';
 import ExchangeApis from '@/app/actions/ExchangeApis';
-import { toast } from 'react-hot-toast';
+import ConversationApis from '@/app/actions/ConversationApis';
+import MessageApis from '@/app/actions/MessageApis';
+import { Booking } from '@/common/models';
+import ApartmentForRentApis from '@/app/components/map/apis/ApartmentForRentApis';
+import ExchangeContainer from '@/app/components/exchange/ExchangeContainer';
+import dayjs, { Dayjs } from 'dayjs';
 
 
 interface IParams {
   exchangeId: string;
 }
 
+const convertDateArrayToString = (dateArray: number[]): string =>
+  dateArray?.join('-') ?? '';
+
+const mapDate = (date: string | number[] | Dayjs | null | undefined): string | undefined => {
+  if (Array.isArray(date)) {
+    return convertDateArrayToString(date);
+  } else if (typeof date === 'string') {
+    return date;
+  } else if (dayjs(date).isValid()) {
+    return dayjs(date).toLocaleString();
+  } else {
+    return undefined;
+  }
+};
+
+
+
+
+export function mapExchangeStatusToNumber(status: string): number {
+  switch (status) {
+    case 'CONVERSATION':
+      return 0;
+    case 'PRE_CONFIRMATION':
+      return 1;
+    case 'CONFIRMATION':
+      return 2;
+    case 'SUCCESS':
+      return 3;
+    default:
+      return -1;
+  }
+}
+
 const exchangeId = async ({ params }: { params: IParams }) => {
-  console.log(params.exchangeId);
-
   const currentUser = await GetCurrentUser();
-  const exchange = await ExchangeApis.getCurrentUserExchangeById(params.exchangeId) ;
-
+  const exchange = await ExchangeApis.getCurrentUserExchangeById(params.exchangeId);
   const conversation = await ConversationApis.getContactWithOwner(
-    currentUser.userId.toString() === exchange?.userId.toString()
-    ? exchange?.requestUserId.toString()
-    : exchange?.userId.toString())
+    currentUser.userId.toString()===exchange?.requestUserId.toString() ? exchange?.userId?.toString() : exchange?.requestUserId?.toString()
+  );
 
-  const participants = await ConversationApis.getParticipantsByConversationId( conversation.conversationId.toString())
+  const participants = await ConversationApis.getParticipantsByConversationId(conversation.conversationId.toString())
     .catch((response) => {
       if (response && response.response.data) {
         console.log(response.response.data.message);
       }
-    })
-  const messages = await MessageApis.getMessagesByConversationId( conversation.conversationId.toString());
+    });
+  const messages = await MessageApis.getMessagesByConversationId(conversation.conversationId.toString());
 
 
-  const yourTrip: Booking = {  
-    availableTimeId: currentUser.userId.toString() === exchange?.userId.toString()?exchange?.availableTimeId:exchange?.requestAvailableTimeId,
+  const yourTrip: Booking = {
+    availableTimeId: exchange?.userId === currentUser.userId ? exchange?.availableTimeId : exchange?.requestAvailableTimeId,
     userId: currentUser.userId.toString(),
-    checkInDate: currentUser.userId.toString() === exchange?.userId.toString()?exchange?.checkInDate:exchange?.requestCheckInDate,
-    checkOutDate: currentUser.userId.toString() === exchange?.userId.toString()?exchange?.checkOutDate:exchange?.requestCheckOutDate,
-    numberOfGuest: currentUser.userId.toString() === exchange?.userId.toString()?exchange?.totalMember:exchange?.requestTotalMember,
+    checkInDate: mapDate(exchange?.userId === currentUser.userId ? exchange?.checkInDate : exchange?.requestCheckInDate),
+    checkOutDate: mapDate(exchange?.userId === currentUser.userId ? exchange?.checkOutDate : exchange?.requestCheckOutDate),
+    numberOfGuest: exchange?.userId === currentUser.userId ? exchange?.totalMember : exchange?.requestTotalMember,
     userOfBookingRequests: [],
-  }
+    status: mapExchangeStatusToNumber(exchange?.userId === currentUser.userId ? exchange?.status : exchange?.requestStatus),
+  };
 
   const exchangeTrip: Booking = {
-    availableTimeId: currentUser.userId.toString() === exchange?.userId.toString()?exchange?.requestAvailableTimeId:exchange?.availableTimeId,
+    availableTimeId: exchange?.userId === currentUser.userId ? exchange?.requestAvailableTimeId : exchange?.availableTimeId,
     userId: currentUser.userId.toString(),
-    checkInDate: currentUser.userId.toString() === exchange?.userId.toString()?exchange?.requestCheckInDate:exchange?.checkInDate,
-    checkOutDate: currentUser.userId.toString() === exchange?.userId.toString()?exchange?.requestCheckOutDate:exchange?.checkOutDate,
-    numberOfGuest: currentUser.userId.toString() === exchange?.userId.toString()?exchange?.requestTotalMember:exchange?.totalMember,
+    checkInDate: mapDate(exchange?.userId === currentUser.userId ? exchange?.requestCheckInDate : exchange?.checkInDate),
+    checkOutDate: mapDate(exchange?.userId === currentUser.userId ? exchange?.requestCheckOutDate : exchange?.checkOutDate),
+    numberOfGuest: exchange?.userId === currentUser.userId ? exchange?.requestTotalMember : exchange?.totalMember,
     userOfBookingRequests: [],
-  }
+    status: mapExchangeStatusToNumber(exchange?.userId === currentUser.userId ? exchange?.requestStatus : exchange?.status),
+  };
 
   const yourAvailableTime = await ApartmentForRentApis.getByAvailableTimeId(yourTrip.availableTimeId.toString())
     .catch(err => {
@@ -60,9 +90,10 @@ const exchangeId = async ({ params }: { params: IParams }) => {
       return null;
     });
 
+  const initialActiveStep = mapExchangeStatusToNumber(exchange?.overallStatus);
+
   MessageApis.markAsReadByConversationId(conversation.conversationId.toString())
     .catch(err => console.log(err));
-
   return (
     <div className='h-screen custom-max-height lg:py-1 sm:pt-6 sm:pb-2'>
       <div className='h-screen flex flex-col custom-max-height'>
@@ -71,7 +102,8 @@ const exchangeId = async ({ params }: { params: IParams }) => {
                            users={participants?.map((p) => p?.user)}
                            yourTrip={yourTrip} exchangeTrip={exchangeTrip}
                            yourAvailableTime={yourAvailableTime}
-                           exchangeAvailableTime={exchangeAvailableTime}/>
+                           initialActiveStep={initialActiveStep}
+                           exchangeAvailableTime={exchangeAvailableTime} />
       </div>
     </div>
   );

@@ -21,12 +21,14 @@ type Props = {
   exchangerId: string;
   initialMessages: FullMessageType[];
   exchangeTrip: Booking;
+  initialActiveStep: number;
+  setYourTripStatus: (status: number) => void;
 };
-const useExchangeDetail = ({currentUser, initialMessages, conversationId, exchangerId, exchangeTrip}: Props) => {
+const useExchangeDetail = ({currentUser, initialMessages, conversationId, exchangerId, exchangeTrip, initialActiveStep, setYourTripStatus}: Props) => {
   const { exchangeId } = useExchange();
   const { data: session } = useSession();
   const dispatch = useDispatch();
-  const [activeStep, setActiveStep] = React.useState(0);
+  const [activeStep, setActiveStep] = React.useState(initialActiveStep);
   const [exchangeTripData, setExchangeTripData] = useState<Booking>(exchangeTrip);
   const [messages, setMessages] = useState(initialMessages);
   const [loading, setLoading] = useState(true);
@@ -74,8 +76,11 @@ const useExchangeDetail = ({currentUser, initialMessages, conversationId, exchan
             ['Authorization']: `${accessToken}`,
           });
           updatedClient.subscribe(`/topic/exchangeStep-${exchangeId}`, (message) => {
-            const newMessage =  JSON.parse(message.body) as {activeStep: string};
-            setActiveStep((current) => parseInt(newMessage?.activeStep, 10)??current);
+            const newMessage =  message.body as string;
+            setActiveStep((current) => parseInt(newMessage, 10)??current);
+            if(newMessage ==='0'){
+              setYourTripStatus(0);
+            }
           }, {
             ['Authorization']: `${accessToken}`,
           });

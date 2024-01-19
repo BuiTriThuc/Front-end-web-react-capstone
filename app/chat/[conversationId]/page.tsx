@@ -50,7 +50,7 @@ const ConversationId = async ({ params }: { params: IParams }) => {
             conversations?.find(
               (c: Conversation) => c?.conversationId?.toString() === params?.conversationId
             ) as Conversation
-          )?.participants.map((p) => p.user)}
+          )?.participants?.map((p) => p.user)??[]}
           currentUser={currentUser}
         />
         <Form currentUser={currentUser} />
