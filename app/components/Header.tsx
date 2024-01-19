@@ -13,6 +13,7 @@ import UserMenu from './navbar/UserMenu';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import axios from 'axios';
+import useBooking from '../hooks/useBooking';
 
 interface HeaderProps {
   currentUser?: any | null;
@@ -64,6 +65,9 @@ const Header: React.FC<HeaderProps> = ({ currentUser }) => {
     }
   }, [isLogin, currentUser]);
 
+  const booking = useBooking();
+  const isSuccess = booking.isSuccess;
+
   const accessToken = session?.user?.access_token;
   const config = { headers: { Authorization: `Bearer ${accessToken}` } };
 
@@ -80,7 +84,12 @@ const Header: React.FC<HeaderProps> = ({ currentUser }) => {
       }
     };
     fetchUserWallet();
-  }, [currentUser, accessToken]);
+
+    if (isSuccess === true) {
+      fetchUserWallet();
+      booking.onSuccessReset();
+    }
+  }, [currentUser, accessToken, isSuccess]);
 
   return (
     <div className={clsx(`w-full z-50 fixed`)}>
@@ -95,14 +104,19 @@ const Header: React.FC<HeaderProps> = ({ currentUser }) => {
           <div className="flex flex-col">
             <div className="flex flex-row justify-between items-center gap-3">
               <Logo />
-              {currentUser ? (
-                <div className="ml-36">
+              {currentUser === undefined ? (
+                <div className="ml-24">
                   <LinkHeader />
                 </div>
               ) : (
-                <div className="mr-7">
+                ''
+              )}
+              {currentUser?.role?.name === 'Membership' ? (
+                <div className="ml-28">
                   <LinkHeader />
                 </div>
+              ) : (
+                <div className="mr-7">{/* <LinkHeader /> */}</div>
               )}
 
               {currentUser ? (
@@ -114,7 +128,7 @@ const Header: React.FC<HeaderProps> = ({ currentUser }) => {
           </div>
         </div>
       </Container>
-      <div className=" hidden md:block md:w-full md:h-[1px] md:bg-gray-200 md:-mt-1"></div>
+      <div className="hidden md:block md:w-full md:h-[1px] md:bg-gray-200 md:-mt-1"></div>
 
       {!pathname?.includes('/informationBooking') && (
         <Container

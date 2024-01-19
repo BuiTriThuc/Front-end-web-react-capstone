@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-
 import React, { useEffect, useState } from 'react';
 import BookingReview from '../dashboard/BookingReview';
 import Image from 'next/image';
@@ -13,7 +12,7 @@ interface CurrentBookingProps {
 }
 
 const CurrentBooking: React.FC<CurrentBookingProps> = ({ historyBooking }) => {
-  const [historyBookingList, setHistoryBookingList] = useState<any[]>([]);
+  const [historyBookingList, setHistoryBookingList] = useState<any[]>(historyBooking);
   const router = useRouter();
 
   const calculateNightDifference = (startDate: any, endDate: any) => {
@@ -23,11 +22,12 @@ const CurrentBooking: React.FC<CurrentBookingProps> = ({ historyBooking }) => {
     return nightDifference;
   };
 
-  useEffect(() => {
-    if (historyBooking) {
-      setHistoryBookingList(historyBooking.slice(0, 3));
-    }
-  }, [historyBooking]);
+  const sortedItems = historyBookingList?.sort((a: any, b: any) => {
+    const dateA = new Date(a.createdDate);
+    const dateB = new Date(b.createdDate);
+
+    return dateB.valueOf() - dateA.valueOf();
+  });
 
   return (
     <div className="hidden md:block md:w-auto md:h-auto md:py-10">
@@ -45,10 +45,11 @@ const CurrentBooking: React.FC<CurrentBookingProps> = ({ historyBooking }) => {
    
         ))} */}
 
-      {historyBookingList.length > 0 ? (
-        historyBookingList.reverse().map((item: any, index: number) => (
-          <div
-            onClick={() => router.push(`/dashboard/myBooking/${item.bookingId}`)}
+      {sortedItems.length > 0 ? (
+        sortedItems.slice(0, 3).map((item: any, index: number) => (
+          <Link
+            href={`/dashboard/myBooking/${item.bookingId}`}
+            target="_blank"
             key={item.bookingId}
             className="grid grid-cols-12 h-[150px] bg-white rounded-lg shadow-lg justify-between hover:cursor-pointer mb-5 translate-y-0 duration-300 hover:-translate-y-3 
             hover:duration-300 transition-all transform active:scale-95 hover:border-2 hover:border-common"
@@ -92,7 +93,7 @@ const CurrentBooking: React.FC<CurrentBookingProps> = ({ historyBooking }) => {
                 {item.status}
               </div>
             </div>
-          </div>
+          </Link>
         ))
       ) : (
         <div className="flex flex-col items-center justify-center">

@@ -4,8 +4,10 @@ import HeadingDashboard from '@/app/components/HeadingDashboard';
 import { format } from 'date-fns';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import React, { Fragment } from 'react';
+import React, { Fragment, useEffect } from 'react';
 import { Button, Label, Table, TextInput } from 'flowbite-react';
+import useChangeStatusIssueModal from '@/app/hooks/useChangeStatusIssueModal';
+import GetListIssue from '@/app/actions/getListIssue';
 
 interface IssueProps {
   issue: any;
@@ -16,6 +18,8 @@ const Issue: React.FC<IssueProps> = ({ issue }) => {
 
   const [searchName, setSearchName] = React.useState<string>('');
   const [filteredIssues, setFilteredIssues] = React.useState<any[]>(issue);
+  const changeStatusIssueModal = useChangeStatusIssueModal();
+  const isSuccess = changeStatusIssueModal.isSuccess;
 
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -25,9 +29,29 @@ const Issue: React.FC<IssueProps> = ({ issue }) => {
     setFilteredIssues(filtered);
   };
 
+  useEffect(() => {
+    const fetchData = async () => {
+      if (isSuccess === true) {
+        const newDetail = await GetListIssue();
+        if (newDetail) {
+          setFilteredIssues(newDetail);
+          changeStatusIssueModal.onSuccessReset();
+        }
+      }
+    };
+    fetchData();
+  }, [isSuccess]);
+
+  const sortedItems = filteredIssues?.sort((a: any, b: any) => {
+    const dateA = new Date(a.createdOn);
+    const dateB = new Date(b.createdOn);
+
+    return dateB.valueOf() - dateA.valueOf();
+  });
+
   return (
     <Fragment>
-      <div className="mt-12">
+      <div className="">
         <HeadingDashboard
           routerDashboard="/staff"
           pageCurrentContent="Issue booking"
@@ -56,10 +80,9 @@ const Issue: React.FC<IssueProps> = ({ issue }) => {
       </div>
 
       <div className="py-6">
-        {filteredIssues && filteredIssues.length > 0 ? (
+        {sortedItems && sortedItems.length > 0 ? (
           <Table>
             <Table.Head>
-              <Table.HeadCell>No</Table.HeadCell>
               <Table.HeadCell>Booking ID</Table.HeadCell>
               <Table.HeadCell>Description</Table.HeadCell>
               <Table.HeadCell>Created on</Table.HeadCell>
@@ -67,24 +90,27 @@ const Issue: React.FC<IssueProps> = ({ issue }) => {
               <Table.HeadCell>Action</Table.HeadCell>
             </Table.Head>
             <Table.Body className="divide-y">
-              {filteredIssues.map((item: any, index: any) => (
+              {sortedItems.map((item: any, index: any) => (
                 <Table.Row key={item.id} className="bg-white dark:border-gray-700 dark:bg-gray-800">
-                  <Table.Cell className="whitespace-nowrap font-medium text-gray-900 dark:text-white">
-                    {item.id}
-                  </Table.Cell>
                   <Table.Cell>{item.bookingId}</Table.Cell>
                   <Table.Cell>{item.description}</Table.Cell>
                   <Table.Cell>{format(new Date(item?.createdOn), 'dd/MM/yyyy')}</Table.Cell>
-                  <Table.Cell className="text-green-500 font-bold">{item.status}</Table.Cell>
+                  <Table.Cell
+                    className={`${item.status === 'OPEN' ? 'text-green-500' : ''} ${
+                      item.status === 'REFUND' ? 'text-orange-500' : ''
+                    } ${item.status === 'RESOLVE' ? 'text-sky-500' : ''} font-bold`}
+                  >
+                    {item.status}
+                  </Table.Cell>
                   <Table.Cell>
-                    <div className="flex gap-3">
+                    {item.status === 'OPEN' && (
                       <div
-                        onClick={() => router.push(`/staff/issue/${item.id}`)}
+                        onClick={() => changeStatusIssueModal.onOpen(item.id)}
                         className=" w-[100px] font-medium text-cyan-600 hover:underline hover:cursor-pointer dark:text-cyan-500"
                       >
-                        View detail
+                        Edit
                       </div>
-                    </div>
+                    )}
                   </Table.Cell>
                 </Table.Row>
               ))}

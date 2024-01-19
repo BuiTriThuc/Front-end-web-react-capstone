@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Fragment, useEffect, useRef, useState } from 'react';
+import React, { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import CardListResort from '../components/listResort/CardListResort';
 import axios from 'axios';
 import { Pagination } from 'flowbite-react';
@@ -45,14 +45,6 @@ const ListResort: React.FC<ListResortProps> = ({
   const router = useRouter();
   const isMounted = useRef(false);
 
-  // useEffect(() => {
-  //   setDateRangeNew(dateRange);
-
-  //   if (dateRangeParamsSearch) {
-  //     dateRangeParams = JSON.parse(searchParams?.get('dateRange') ?? '');
-  //   }
-  // }, [dateRange, dateRangeParamsSearch]);
-
   useEffect(() => {
     isMounted.current = true;
     return () => {
@@ -71,97 +63,70 @@ const ListResort: React.FC<ListResortProps> = ({
       setDateRangeNew(newDate);
     }
     if (resortIdParams) {
-      setResortIdValue(resortIdParams);
+      setResortIdValue(resortIdParams as string);
     }
 
     if (numberOfGuestParams) {
-      setNumberOfGuestValue(Number(numberOfGuestParams));
+      setNumberOfGuestValue(Number(numberOfGuestParams as string));
     }
   }, [resortIdParams, dateRangeParamsSearch, numberOfGuestParams]);
 
-  // useEffect(() => {
-  //   if (
-  //     numberOfGuestValue === 0 &&
-  //     JSON.stringify(dateRangeNew) === JSON.stringify(initialDateRange) &&
-  //     resortIdValue === undefined
-  //   ) {
-  //     setListResort(listApartment);
-  //     setTotalPages(listApartment?.totalPages);
-  //   }
-  // }, [numberOfGuestValue, dateRangeNew, resortIdValue, listApartment]);
+  const fetchData = async () => {
+    try {
+      let config = {};
 
-  const getListResort = async () => {
-    let url = `https://holiday-swap.click/api/v1/apartment-for-rent?pageNo=${
-      page - 1
-    }&pageSize=12&sortBy=startTime&sortDirection=asc`;
-
-    const config = { headers: { Authorization: `Bearer ${session?.user.access_token}` } };
-
-    if (
-      numberOfGuestValue === 0 &&
-      JSON.stringify(dateRangeNew) === JSON.stringify(initialDateRange) &&
-      resortIdValue === undefined
-    ) {
-      let list;
       if (currentUser) {
-        list = await axios.get(url, config);
-      } else {
-        list = await axios.get(url);
+        config = {
+          headers: {
+            Authorization: `Bearer ${session?.user.access_token}`,
+          },
+        };
       }
 
-      setListResort(list?.data);
-      setTotalPages(list?.data?.totalPages);
-    } else if (
-      numberOfGuestValue > 0 ||
-      JSON.stringify(dateRangeNew) !== JSON.stringify(initialDateRange) ||
-      resortIdValue !== undefined
-    ) {
-      if (resortIdValue) {
-        url += `&resortId=${resortIdValue}`;
-      }
+      const response = await axios.get('https://holiday-swap.click/api/v1/apartment-for-rent', {
+        ...config,
+        params: {
+          resortId: resortIdValue,
+          checkIn:
+            JSON.stringify(dateRangeNew) !== JSON.stringify(initialDateRange)
+              ? format(dateRangeNew.startDate, 'yyyy-MM-dd')
+              : '',
+          checkOut:
+            JSON.stringify(dateRangeNew) !== JSON.stringify(initialDateRange)
+              ? format(dateRangeNew.endDate, 'yyyy-MM-dd')
+              : '',
+          guest: numberOfGuestValue,
+          pageNo: page - 1, // API uses zero-based indexing
+          pageSize: 12, // Adjust as needed
+          sortBy: 'startTime',
+          sortDirection: 'asc',
+        },
+      });
 
-      if (
-        dateRangeNew !== undefined &&
-        JSON.stringify(dateRangeNew) !== JSON.stringify(initialDateRange)
-      ) {
-        if (dateRangeNew) {
-          url += `&checkIn=${format(
-            new Date(dateRangeNew?.startDate),
-            'yyyy-MM-dd'
-          )}&checkOut=${format(new Date(dateRangeNew?.endDate), 'yyyy-MM-dd')}`;
-        }
-      } else if (
-        dateRangeNew !== undefined &&
-        JSON.stringify(dateRangeNew) === dateRangeParamsSearch
-      ) {
-        const newDateRange = JSON.parse(dateRangeParamsSearch);
-        url += `&checkIn=${format(
-          new Date(newDateRange.startDate),
-          'yyyy-MM-dd'
-        )}&checkOut=${format(new Date(newDateRange.endDate), 'yyyy-MM-dd')}`;
-      } else {
-        url += ``;
+      if (isMounted.current) {
+        setListResort(response.data);
+        setTotalPages(response.data.totalPages);
       }
+    } catch (error) {
+      console.error('Error fetching data:', error);
+      // Handle error as needed
+    }
+  };
 
-      if (numberOfGuestValue > 0) {
-        url += `&guest=${numberOfGuestValue}`;
-      }
-
-      let list;
-      if (currentUser) {
-        list = await axios.get(url, config);
-      } else {
-        list = await axios.get(url);
-      }
-
-      setListResort(list?.data);
-      setTotalPages(list?.data?.totalPages);
+  const fetchDataOnMount = async () => {
+    // Fetch data only on the client side
+    if (typeof window !== 'undefined') {
+      await fetchData();
     }
   };
 
   useEffect(() => {
-    getListResort();
-  }, [page, dateRangeNew, numberOfGuestValue, resortIdValue]);
+    fetchDataOnMount();
+  }, []); // Empty dependency array to ensure it runs only on mount
+
+  useEffect(() => {
+    fetchData();
+  }, [page, resortIdValue, dateRangeNew, numberOfGuestValue, currentUser]);
 
   return (
     <Fragment>

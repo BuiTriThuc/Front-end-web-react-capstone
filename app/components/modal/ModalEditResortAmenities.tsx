@@ -78,24 +78,27 @@ export default function ModalEditResortAmenities() {
       resortAmenityName: data.resortAmenityName,
       resortAmenityDescription: data.resortAmenityDescription,
       resortAmenityTypeId: amenityId,
-    }
+    };
 
-    const resortAmenityBlob = new Blob([JSON.stringify(resortAmenity)], { type: "application/json"})
-    formData.append("resortAmenity", resortAmenityBlob);
-    formData.append("inRoomAmenityIcon", oldImages)
+    const resortAmenityBlob = new Blob([JSON.stringify(resortAmenity)], {
+      type: 'application/json',
+    });
+    formData.append('resortAmenity', resortAmenityBlob);
+    formData.append('inRoomAmenityIcon', oldImages);
 
-    axiosAuthClient.put(`https://holiday-swap.click/api/v1/resort-amenities/${resortAmenities?.id}`)
-    .then(() => {
-      toast.success("Update Resort Amenity success!");
-      editResortAmenities.onClose();
-      router.refresh();
-    })
-    .catch((response) => {
-      toast.error(response.response.data.message)
-    })
-    .finally(() => {
-      setIsLoading(false)
-    })
+    axiosAuthClient
+      .put(`https://holiday-swap.click/api/v1/resort-amenities/${resortAmenities?.id}`, formData)
+      .then(() => {
+        toast.success('Update Resort Amenity success!');
+        editResortAmenities.onClose();
+        editResortAmenities.onSuccess();
+      })
+      .catch((response) => {
+        toast.error(response.response.data.message);
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
   };
 
   const bodyContent = (

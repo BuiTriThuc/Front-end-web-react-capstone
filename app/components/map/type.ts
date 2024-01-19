@@ -14,8 +14,8 @@ export interface TaxonomyType {
   thumbnail?: string;
   desc?: string;
   color?: TwMainColor | string;
-  taxonomy: "category" | "tag";
-  listingType?: "stay" | "experiences" | "car";
+  taxonomy: 'category' | 'tag';
+  listingType?: 'stay' | 'experiences' | 'car';
 }
 
 export interface AuthorType {
@@ -45,18 +45,18 @@ export interface PostDataType {
   commentCount: number;
   viewdCount: number;
   readingTime: number;
-  postType?: "standard" | "video" | "gallery" | "audio";
+  postType?: 'standard' | 'video' | 'gallery' | 'audio';
 }
 
 export type TwMainColor =
-  | "pink"
-  | "green"
-  | "yellow"
-  | "red"
-  | "indigo"
-  | "blue"
-  | "purple"
-  | "gray";
+  | 'pink'
+  | 'green'
+  | 'yellow'
+  | 'red'
+  | 'indigo'
+  | 'blue'
+  | 'purple'
+  | 'gray';
 
 export interface GuestsObject {
   guestAdults?: number;
@@ -65,7 +65,7 @@ export interface GuestsObject {
   rooms?: number;
 }
 
-export type StaySearchFormFields = "location" | "guests" | "dates";
+export type StaySearchFormFields = 'location' | 'guests' | 'dates';
 
 export interface PropertyType {
   id: number;
@@ -226,6 +226,7 @@ export interface AvailableTime {
 //   roomId: string;
 // }
 
+
 export interface ApartmentForRent {
   // coOwnerId: CoOwnerId;
   // property: Property;
@@ -312,7 +313,7 @@ export interface SearchApartmentForRentParams {
   listOfPropertyView: number[];
   listOfPropertyType: number[];
   sortBy: string;
-  sortDirection: "asc" | "desc";
+  sortDirection: 'asc' | 'desc';
 }
 
 export interface InRoomAmenity {
@@ -366,7 +367,6 @@ export interface PropertyTypeResponse {
   first: boolean;
   empty: boolean;
 }
-
 
 export interface PropertyView {
   id: number;

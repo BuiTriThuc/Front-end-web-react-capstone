@@ -12,6 +12,7 @@ import { useParams } from 'next/navigation';
 import useNewDateRange from '../hooks/useNewDateRange';
 import useRecharge from '../hooks/useRecharge';
 import { useDateRange } from '../apartment/DateRangeContext';
+import { useGuest } from '@/app/apartment/GuestContext';
 
 interface BookingProps {
   currentUser?: any;
@@ -21,9 +22,12 @@ const Booking: React.FC<BookingProps> = ({ currentUser }) => {
   const [selectedRoomData, setSelectedRoomData] = useState(null);
   const [isVisible, setIsVisible] = useState(false);
   const router = useRouter();
+
   const recharge = useRecharge();
   const isBackBooking = recharge.isBackBooking;
   const isNewDateRange = recharge.isNewDateRange;
+  const isSetNewDate = recharge.isSetNewDate;
+
   const searchParams = useSearchParams();
   const pathName = usePathname();
   const availableTimeId = searchParams?.get('availableTimeId');
@@ -68,6 +72,10 @@ const Booking: React.FC<BookingProps> = ({ currentUser }) => {
     username,
   ]);
 
+  const {
+    setTotalGuestContext
+  } = useGuest();
+
   useEffect(() => {
     if (bookingLink) {
       localStorage.setItem('bookingLink', bookingLink);
@@ -76,6 +84,7 @@ const Booking: React.FC<BookingProps> = ({ currentUser }) => {
 
   useEffect(() => {
     if (isBackBooking === false) {
+      setTotalGuestContext(Number(totalGuest))
       recharge.onNewDateRange();
       recharge.onBackBooking();
     }
@@ -90,18 +99,12 @@ const Booking: React.FC<BookingProps> = ({ currentUser }) => {
   }, [isNewDateRange, dateRange, dateRangeBooking]);
 
   useEffect(() => {
-    isMounted.current = true;
-    return () => {
-      isMounted.current = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (performance.navigation.type === 1 && dateRange && dateRangeBooking) {
+    if (isSetNewDate === true && dateRange && dateRangeBooking) {
       setDateRangeContext(JSON.parse(dateRange));
       setDateRangeDefaultContext(JSON.parse(dateRangeBooking));
+      recharge.onSetNewDateReset();
     }
-  }, [dateRange, dateRangeBooking]);
+  }, [dateRange, dateRangeBooking, isSetNewDate]);
 
   return (
     <Container className="bg-white">
@@ -115,6 +118,7 @@ const Booking: React.FC<BookingProps> = ({ currentUser }) => {
             availableTimeId={availableTimeId}
             userId={userId}
             currentUser={currentUser}
+            priceNight={priceNight}
           />
         </div>
         <div className="w-full sticky">

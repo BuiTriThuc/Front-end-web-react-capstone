@@ -22,9 +22,10 @@ import useEditDateBookingModal from '@/app/hooks/useEditDateBookingModal';
 interface ApartmentDetailProps {
   apartment?: any;
   currentUser?: any;
+  ownershipUser?: any;
 }
 
-const ApartmentDetail: React.FC<ApartmentDetailProps> = ({ apartment, currentUser }) => {
+const ApartmentDetail: React.FC<ApartmentDetailProps> = ({ apartment, currentUser, ownershipUser }) => {
   const initialDateRange = {
     startDate: new Date(apartment.availableTime.startTime),
     endDate: new Date(apartment.availableTime.endTime),
@@ -39,6 +40,18 @@ const ApartmentDetail: React.FC<ApartmentDetailProps> = ({ apartment, currentUse
   const isReload = newDateRange.isReload;
   const isBack = newDateRange.isBack;
   const editDateBookingModal = useEditDateBookingModal();
+
+  const testJSON = (text: any) => {
+    if (typeof text !== 'string') {
+      return false;
+    }
+    try {
+      JSON.parse(text);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  };
 
   const [dateRange, setDateRange] = useState(initialDateRange);
   const [initialDateRangeValue, setInitialDateRangeValue] = useState(initialDateRange);
@@ -170,12 +183,51 @@ const ApartmentDetail: React.FC<ApartmentDetailProps> = ({ apartment, currentUse
     const endDateOutsideDateRange = subDays(addMonths(startDate, 30), 1);
 
     const datesOutsideDateRange = [];
+
     for (
       let i = startDateOutsideDateRange.getTime();
       i <= endDateOutsideDateRange.getTime();
       i += 24 * 60 * 60 * 1000
     ) {
       datesOutsideDateRange.push(new Date(i));
+    }
+
+    if (
+      apartment.availableTime.coOwner.property.resort.resortMaintainces &&
+      Array.isArray(apartment.availableTime.coOwner.property.resort.resortMaintainces) &&
+      apartment.availableTime.coOwner.property.resort.resortMaintainces.length > 0
+    ) {
+      apartment.availableTime.coOwner.property.resort.resortMaintainces.forEach(
+        (maintaince: any) => {
+          const statrtDateMaintaince = new Date(maintaince.startDate);
+          const endDateMaintaince = new Date(maintaince.endDate);
+          for (
+            let i = statrtDateMaintaince.getTime();
+            i <= endDateMaintaince.getTime();
+            i += 24 * 60 * 60 * 1000
+          ) {
+            datesOutsideDateRange.push(new Date(i));
+          }
+        }
+      );
+    }
+
+    if (
+      apartment.availableTime.coOwner.property.propertyMaintenance &&
+      Array.isArray(apartment.availableTime.coOwner.property.propertyMaintenance) &&
+      apartment.availableTime.coOwner.property.propertyMaintenance.length > 0
+    ) {
+      apartment.availableTime.coOwner.property.propertyMaintenance.forEach((maintaince: any) => {
+        const statrtPropertyDateMaintaince = new Date(maintaince.startDate);
+        const endDatePropertyMaintaince = new Date(maintaince.endDate);
+        for (
+          let i = statrtPropertyDateMaintaince.getTime();
+          i <= endDatePropertyMaintaince.getTime();
+          i += 24 * 60 * 60 * 1000
+        ) {
+          datesOutsideDateRange.push(new Date(i));
+        }
+      });
     }
 
     if (
@@ -200,30 +252,14 @@ const ApartmentDetail: React.FC<ApartmentDetailProps> = ({ apartment, currentUse
           if (startDate) {
             if (checkInMap.has(format(startDate, 'yyyy-MM-dd'))) {
               datesOutsideDateRange.push(new Date(startDate));
-              // setDateRangeContext({
-              //   ...dateRangeContext,
-              //   startDate: new Date(startDate).getTime() + 24 * 60 * 60 * 1000,
-              // });
             }
           }
 
           if (endDate) {
             if (checkOutMap.has(format(endDate, 'yyyy-MM-dd'))) {
               datesOutsideDateRange.push(new Date(endDate));
-              // setDateRangeContext({
-              //   ...dateRangeContext,
-              //   endDate: new Date(endDate).getTime() - 24 * 60 * 60 * 1000,
-              // });
             }
           }
-
-          // for (
-          //   let i = checkInDate.getTime();
-          //   i <= checkOutDate.getTime();
-          //   i += 24 * 60 * 60 * 1000
-          // ) {
-          //   datesOutsideDateRange.push(new Date(i));
-          // }
         } else {
           for (
             let i = checkInDate.getTime() + 24 * 60 * 60 * 1000;
@@ -259,8 +295,6 @@ const ApartmentDetail: React.FC<ApartmentDetailProps> = ({ apartment, currentUse
     return datesOutsideDateRange;
   };
 
-  console.log('Check smallest day', checkInMap);
-
   useEffect(() => {
     setDateOut(getDatesOutsideDateRange(dateRangeDefaultContext));
   }, [dateRangeDefaultContext]);
@@ -278,6 +312,44 @@ const ApartmentDetail: React.FC<ApartmentDetailProps> = ({ apartment, currentUse
     let endDate = value.selection.endDate;
 
     let result: Date[] = [];
+    if (
+      apartment.availableTime.coOwner.property.resort.resortMaintainces &&
+      Array.isArray(apartment.availableTime.coOwner.property.resort.resortMaintainces) &&
+      apartment.availableTime.coOwner.property.resort.resortMaintainces.length > 0
+    ) {
+      apartment.availableTime.coOwner.property.resort.resortMaintainces.forEach(
+        (maintaince: any) => {
+          const statrtDateMaintaince = new Date(maintaince.startDate);
+          const endDateMaintaince = new Date(maintaince.endDate);
+          for (
+            let i = statrtDateMaintaince.getTime();
+            i <= endDateMaintaince.getTime();
+            i += 24 * 60 * 60 * 1000
+          ) {
+            result.push(new Date(i));
+          }
+        }
+      );
+    }
+
+    if (
+      apartment.availableTime.coOwner.property.propertyMaintenance &&
+      Array.isArray(apartment.availableTime.coOwner.property.propertyMaintenance) &&
+      apartment.availableTime.coOwner.property.propertyMaintenance.length > 0
+    ) {
+      apartment.availableTime.coOwner.property.propertyMaintenance.forEach((maintaince: any) => {
+        const statrtPropertyDateMaintaince = new Date(maintaince.startDate);
+        const endDatePropertyMaintaince = new Date(maintaince.endDate);
+        for (
+          let i = statrtPropertyDateMaintaince.getTime();
+          i <= endDatePropertyMaintaince.getTime();
+          i += 24 * 60 * 60 * 1000
+        ) {
+          result.push(new Date(i));
+        }
+      });
+    }
+
     timeBooked.forEach((element: { checkIn: Date; checkOut: Date }) => {
       let checkIn = new Date(element.checkIn);
       let checkOut = new Date(element.checkOut);
@@ -315,6 +387,7 @@ const ApartmentDetail: React.FC<ApartmentDetailProps> = ({ apartment, currentUse
     });
     return arr;
   };
+
   useEffect(() => {
     editDateBookingModal.onHandleDateRangePicker(handleOnChangeDateRangePicker);
   }, []);
@@ -323,7 +396,7 @@ const ApartmentDetail: React.FC<ApartmentDetailProps> = ({ apartment, currentUse
     if (propertyId && roomId) {
       const fetchRating = async () => {
         const rating = await axios.get(
-          `https://holiday-swap.click/api/v1/rating?propertyId=${propertyId}&roomId=${roomId}&pageNo=0&pageSize=9999&sortDirection=asc&sortBy=id`
+          `https://holiday-swap.click/api/v1/rating?propertyId=${propertyId}&roomId=${roomId}&pageNo=0&pageSize=9999&sortDirection=desc`
         );
         setRating(rating.data);
       };
@@ -345,7 +418,7 @@ const ApartmentDetail: React.FC<ApartmentDetailProps> = ({ apartment, currentUse
 
     if (smallestDay && isBack === false) {
       const newDate = {
-        startDate: dateRangeContext?.startDate,
+        startDate: new Date(dateRangeContext?.startDate),
         endDate: new Date(smallestDay),
         key: 'selection',
       };
@@ -368,6 +441,7 @@ const ApartmentDetail: React.FC<ApartmentDetailProps> = ({ apartment, currentUse
             rating={rating}
             dateRangeDefault={dateRangeDefault}
             handleChangeDateRange={handleChangeDateRange}
+            ownershipUser={ownershipUser}
           />
         </div>
         {dateRangeContext && (
@@ -380,6 +454,7 @@ const ApartmentDetail: React.FC<ApartmentDetailProps> = ({ apartment, currentUse
               dateRangeDefault={dateRangeDefault}
               handleChangeDateRange={handleChangeDateRange}
               apartmentAllowGuest={apartmentAllowGuest}
+              
             />
           </div>
         )}

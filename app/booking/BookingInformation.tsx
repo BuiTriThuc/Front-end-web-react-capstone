@@ -7,7 +7,7 @@ import { useForm, FieldValues, SubmitHandler } from 'react-hook-form';
 import { MinusCircleOutlined, PlusCircleOutlined } from '@ant-design/icons';
 import { useRouter } from 'next/navigation';
 import useEditDateBookingModal from '../hooks/useEditDateBookingModal';
-import { addDays, addMonths, format, subDays } from 'date-fns';
+import { addDays, addMonths, differenceInDays, format, subDays } from 'date-fns';
 import useEditGuestBookingModal from '../hooks/useEditGuestBookingMoadal';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -17,6 +17,7 @@ import { Button, Modal } from 'flowbite-react';
 import useNewDateRange from '../hooks/useNewDateRange';
 import InputPhone from '../components/input/InputPhone';
 import useRecharge from '../hooks/useRecharge';
+import useBooking from '../hooks/useBooking';
 
 interface BookingInformationProps {
   totalGuest?: any;
@@ -26,6 +27,7 @@ interface BookingInformationProps {
   availableTimeId: any;
   userId: any;
   currentUser: any;
+  priceNight: any;
 }
 
 const BookingInformation: React.FC<BookingInformationProps> = ({
@@ -36,8 +38,11 @@ const BookingInformation: React.FC<BookingInformationProps> = ({
   availableTimeId,
   userId,
   currentUser,
+  priceNight,
 }) => {
   const router = useRouter();
+  const [guests, setGuests] = useState([{ email: '', fullName: '', phoneNumber: '' }]);
+
   const [totalGuestValue, setTotalGuestValue] = useState(totalGuest);
   const [openModal, setOpenModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -57,12 +62,29 @@ const BookingInformation: React.FC<BookingInformationProps> = ({
   const { dateRangeContext, setDateRangeContext } = useDateRange();
   const { totalGuestContext } = useGuest();
 
+  const storedGuests = localStorage.getItem('guest');
+
+  useEffect(() => {
+    if (storedGuests) {
+      setGuests(JSON.parse(storedGuests));
+      localStorage.removeItem('guest');
+    }
+  }, [storedGuests]);
+
+  const calculateNightDifference = (startDate: any, endDate: any) => {
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    const nightDifference = differenceInDays(end, start);
+    return nightDifference;
+  };
+
   const editDateBookingModal = useEditDateBookingModal();
   const editGuestBookingModal = useEditGuestBookingModal();
   const newDateRange = useNewDateRange();
   const recharge = useRecharge();
   const isNew = newDateRange.isNew;
   const isSave = editGuestBookingModal.isSave;
+  const booking = useBooking();
   const {
     register,
     handleSubmit,
@@ -70,8 +92,19 @@ const BookingInformation: React.FC<BookingInformationProps> = ({
     formState: { errors },
   } = useForm<FieldValues>();
 
+  useEffect(() => {
+    if (guests) {
+      guests.map((item, index) => ({
+        email: setValue(`email${index}`, item.email), // Use the indexed email field
+        fullName: setValue(`fullName${index}`, item.fullName), // Use the indexed full name field
+        phoneNumber: setValue(`phoneNumber${index}`, item.phoneNumber), // Use the indexed phone number field
+      }));
+    }
+  }, [guests]);
+
   const onSubmit: SubmitHandler<FieldValues> = (data) => {
     setIsLoading(true);
+
     const bookingData = {
       availableTimeId: availableTimeId,
       userId: userId,
@@ -91,12 +124,29 @@ const BookingInformation: React.FC<BookingInformationProps> = ({
       .post('https://holiday-swap.click/api/booking/create', bookingData, config)
       .then(() => {
         setOpenModal(false);
+        booking.onSuccess();
         router.push('/booking/success');
       })
       .catch((response) => {
         toast.error(response.response.data.message);
 
         if (response.response.data.message.includes('does not have enough balance')) {
+          localStorage.setItem(
+            'guest',
+            JSON.stringify(
+              guests.map((item, index) => ({
+                email: data[`email${index}`], // Use the indexed email field
+                fullName: data[`fullName${index}`], // Use the indexed full name field
+                phoneNumber: data[`phoneNumber${index}`], // Use the indexed phone number field
+              }))
+            )
+          );
+          recharge.onAmountPoint(
+            Number(
+              calculateNightDifference(dateRangeContext?.startDate, dateRangeContext?.endDate) *
+                priceNight
+            )
+          );
           router.push('/recharge');
           recharge.onRecharge();
         }
@@ -105,8 +155,6 @@ const BookingInformation: React.FC<BookingInformationProps> = ({
         setIsLoading(false);
       });
   };
-
-  const [guests, setGuests] = useState([{ email: '', fullName: '', phoneNumber: '' }]);
 
   const addGuest = () => {
     setGuests([...guests, { email: '', fullName: '', phoneNumber: '' }]);
@@ -135,8 +183,6 @@ const BookingInformation: React.FC<BookingInformationProps> = ({
       setValue('phoneNumber0', currentUser.phone);
     }
   }, [currentUser, setValue]);
-
-  console.log('Check date range booking inform', dateRangeContext);
 
   return (
     <div className="flex flex-row w-full">

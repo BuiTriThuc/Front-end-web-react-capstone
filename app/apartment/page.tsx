@@ -6,19 +6,20 @@ import GetListResort from '../actions/getListResort';
 import { AiFillAccountBook } from 'react-icons/ai';
 import GetCurrentUser from '../actions/getCurrentUser';
 import GetListResortForCreateOwner from '@/app/actions/getListResortForCreateOwner';
+import GetListResortActiveHaveProperty from '../actions/getListResortActiveHaveProperty';
 
 export const metadata = {
   title: 'Apartments',
 };
 
 export default async function listResortPage() {
-  const listApartment = await GetListApartment();
-  const listResort = await GetListResortForCreateOwner('0');
+  // const listApartment = await GetListApartment();
+  const listResort = await GetListResortActiveHaveProperty();
   const currentUser = await GetCurrentUser();
   return (
     <ClientOnly>
       <ListAparment
-        listApartment={listApartment}
+        // listApartment={listApartment}
         listResort={listResort}
         currentUser={currentUser}
       />

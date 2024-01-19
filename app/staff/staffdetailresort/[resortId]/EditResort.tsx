@@ -14,11 +14,49 @@ import ViewFullImage from '@/app/components/apartment/ViewFullImage';
 import useDeactiveResortModal from '@/app/hooks/useDeactiveResortModal';
 import GetResortById from '@/app/actions/getResortById';
 import useMaintanceResortModal from '@/app/hooks/useMaintanceResortModal';
+import { format } from 'date-fns';
+import Table, { ColumnsType } from 'antd/es/table';
 
 interface EditResortProps {
   resortDetail: any;
   params: any;
 }
+
+interface DataType {
+  key: React.Key;
+  startDate: string;
+  endDate: string;
+  type: string;
+}
+
+const columns: ColumnsType<DataType> = [
+  {
+    title: 'Start Date',
+    dataIndex: 'startDate',
+    width: 150,
+    render: (text, record) => {
+      return <span>{format(new Date(text), 'dd/MM/yyyy')}</span>;
+    },
+  },
+  {
+    title: 'End date',
+    dataIndex: 'endDate',
+    width: 150,
+    render: (text, record) => {
+      return <span>{text === null ? '-' : format(new Date(text), 'dd/MM/yyyy')}</span>;
+    },
+  },
+  {
+    title: 'Type',
+    dataIndex: 'type',
+    key: 'type',
+    width: 150,
+    render: (text, record) => {
+      const statusColor = record.type === 'DEACTIVATE' ? 'red' : 'orange';
+      return <span style={{ color: statusColor }}>{text}</span>;
+    },
+  },
+];
 
 const EditResort: React.FC<EditResortProps> = ({ resortDetail, params }) => {
   const [open, setOpen] = useState(false);
@@ -41,19 +79,20 @@ const EditResort: React.FC<EditResortProps> = ({ resortDetail, params }) => {
     const fetchData = async () => {
       if (isSuccess === true || isSuccessMaintance === true) {
         const newData = await GetResortById(params);
+        console.log('check data', newData);
         if (newData) {
           setDetail(newData);
 
-          if (isSuccess) {
+          if (isSuccess === true) {
             deactiveResortModal.onSuccessReset();
-          } else if (isSuccessMaintance) {
+          } else if (isSuccessMaintance === true) {
             maintanceResortModal.onSuccessReset();
           }
         }
       }
     };
     fetchData();
-  }, [isSuccess, params]);
+  }, [isSuccess, isSuccessMaintance, params]);
 
   return (
     <Fragment>
@@ -96,9 +135,9 @@ const EditResort: React.FC<EditResortProps> = ({ resortDetail, params }) => {
               <div className="flex flex-row gap-1 items-center">
                 <div className="font-bold text-[20px]">Status: </div>
                 <div
-                  className={`font-bold ${
-                    detail.status === 'ACTIVE' ? 'text-green-500' : 'text-orange-500'
-                  }`}
+                  className={`font-bold ${detail.status === 'ACTIVE' ? 'text-green-500' : ''} ${
+                    detail.status === 'DEACTIVATE' ? 'text-rose-500' : ''
+                  } ${detail.status === 'MAINTANCE' ? 'text-orange-500' : ''}`}
                 >
                   {detail.status}
                 </div>
@@ -160,25 +199,14 @@ const EditResort: React.FC<EditResortProps> = ({ resortDetail, params }) => {
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 mt-7 border border-slate-300 rounded-lg shadow-lg bg-white hover:-translate-y-3 hover:duration-500 translate-y-0 duration-500">
-        <div className="p-6">
-          <div>
-            <div className="text-lg font-bold">Maintanance time</div>
-            <ul className="list-disc px-5">
-              <li className="border-b p-2 border-slate-300">09/09/2021 - 09/10/2021</li>
-              <li className="border-b p-2 border-slate-300">09/09/2021 - 09/10/2021</li>
-              <li className="p-2">09/09/2021 - 09/10/2021</li>
-            </ul>
-          </div>
-          <div>
-            <div className="text-lg font-bold">Deactive time</div>
-            <ul className="list-disc px-5">
-              <li className="border-b p-2 border-slate-300">09/09/2021 - 09/10/2021</li>
-              <li className="border-b p-2 border-slate-300">09/09/2021 - 09/10/2021</li>
-              <li className="p-2">09/09/2021 - 09/10/2021</li>
-            </ul>
-          </div>
-        </div>
+      <div className="pt-20">
+        <div className="text-lg font-bold">Maintanance and deactive time</div>
+        <Table
+          columns={columns}
+          dataSource={detail?.resortMaintainces}
+          pagination={{ pageSize: 10 }}
+          scroll={{ y: 240 }}
+        />
       </div>
 
       <div className="flex flex-col"></div>

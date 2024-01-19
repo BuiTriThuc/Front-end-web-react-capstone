@@ -5,7 +5,7 @@ import useCreateOwnershipModal from '@/app/hooks/useCreateOwnershipModal';
 
 import axios from 'axios';
 import { format } from 'date-fns';
-import { Dropdown, Pagination, Table } from 'flowbite-react';
+import { Button, Dropdown, Pagination, Table } from 'flowbite-react';
 import { useRouter } from 'next/navigation';
 import { Fragment, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -14,32 +14,7 @@ import { BsCheck2Circle } from 'react-icons/bs';
 import { MdOutlinePending } from 'react-icons/md';
 import SelectRouterStaff from './SelectRouterStaff';
 import HeadingDashboard from '../HeadingDashboard';
-
-const TABS = [
-  {
-    label: 'All',
-    value: 'all',
-  },
-  {
-    label: 'Monitored',
-    value: 'monitored',
-  },
-  {
-    label: 'Unmonitored',
-    value: 'unmonitored',
-  },
-];
-
-const TABLE_HEAD = [
-  'Property ID',
-  'Room ID',
-  'User ID',
-  'Start date',
-  'End date',
-  'Type',
-  'Status',
-  '',
-];
+import Link from 'next/link';
 
 const statusList = [
   {
@@ -70,20 +45,18 @@ const ListApproveOwnership: React.FC<OwnershipProps> = ({ ownershipStaff }) => {
   const onPageChange = (page: number) => setCurrentPage(page);
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [isSearch, setIsSearch] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState<number>(0);
+  const [totalPages, setTotalPages] = useState<number>(ownershipStaff?.totalPages);
   const [loading, setLoading] = useState(false);
 
   const axiosAuthClient = useAxiosAuthClient();
-  const fetchData = async () => {
+
+  const handleSearch = async () => {
     try {
       setLoading(true);
+      let apiUrl = `https://holiday-swap.click/api/co-owners?pageNo=0&pageSize=8&sortDirection=desc`;
 
-      let apiUrl = `https://holiday-swap.click/api/co-owners?pageNo=${
-        currentPage - 1
-      }&pageSize=8&sortDirection=desc`;
-
-      // If search term is present, include it in the API call
       if (searchTerm) {
         apiUrl += `&roomId=${searchTerm}`;
       }
@@ -93,21 +66,26 @@ const ListApproveOwnership: React.FC<OwnershipProps> = ({ ownershipStaff }) => {
       setOwnershipUserList(ownerships?.data);
       setTotalPages(ownerships?.data.totalPages);
     } catch (error) {
-      console.error('Error fetching data:', error);
+      console.log(error);
     } finally {
       setLoading(false);
+      setIsSearch(true);
     }
   };
 
   useEffect(() => {
-    if (ownershipStaff) {
-      setTotalPages(ownershipStaff.totalPages);
-    }
-  }, [ownershipStaff]);
+    const fetchData = async () => {
+      let apiUrl = `https://holiday-swap.click/api/co-owners?pageNo=${
+        currentPage - 1
+      }&pageSize=8&sortDirection=desc`;
 
-  useEffect(() => {
+      const ownerships = await axios.get(apiUrl);
+
+      setOwnershipUserList(ownerships?.data);
+      setTotalPages(ownerships?.data.totalPages);
+    };
     fetchData();
-  }, [searchTerm, currentPage, totalPages]);
+  }, [currentPage]);
 
   return (
     <div>
@@ -128,80 +106,89 @@ const ListApproveOwnership: React.FC<OwnershipProps> = ({ ownershipStaff }) => {
             id="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            disabled={loading}
           />
+          <Button disabled={loading} onClick={handleSearch}>
+            Search
+          </Button>
         </div>
-        <Table>
-          <Table.Head>
-            <Table.HeadCell className="w-[130px]">Resort</Table.HeadCell>
-            <Table.HeadCell className="w-[130px]">Property</Table.HeadCell>
-            <Table.HeadCell className="w-[100px]">Apartment ID</Table.HeadCell>
-            <Table.HeadCell className="w-[100px]">User</Table.HeadCell>
+        {ownershipUserList && ownershipUserList.content.length > 0 ? (
+          <Table>
+            <Table.Head>
+              <Table.HeadCell className="w-[130px]">Resort</Table.HeadCell>
+              <Table.HeadCell className="w-[130px]">Property</Table.HeadCell>
+              <Table.HeadCell className="w-[100px]">Apartment ID</Table.HeadCell>
+              <Table.HeadCell className="w-[100px]">User</Table.HeadCell>
 
-            <Table.HeadCell>Type</Table.HeadCell>
-            <Table.HeadCell>Status</Table.HeadCell>
-            <Table.HeadCell className="w-[130px]">Action</Table.HeadCell>
-          </Table.Head>
-          <Table.Body className="divide-y">
-            {ownershipUserList?.content.map((item: any, index: number) => {
-              return (
-                <Table.Row key={index} className="bg-white dark:border-gray-700 dark:bg-gray-800">
-                  <Table.Cell className="w-[250px]">{item?.property.resort?.resortName}</Table.Cell>
-                  <Table.Cell>{item.property.propertyName}</Table.Cell>
-                  <Table.Cell className="w-[140px]">{item.roomId}</Table.Cell>
-                  <Table.Cell>
-                    {item.user.fullName ? item.user.fullName : item.user.username}
-                  </Table.Cell>
-                  <Table.Cell>
-                    {item.type === 'DEEDED' ? 'Owner forever' : 'Owner a previod time'}
-                  </Table.Cell>
-                  <Table.Cell>
-                    {(() => {
-                      if (item.status === 'ACCEPTED') {
-                        return (
-                          <div className="py-2 px-1 text-sm text-center  bg-slate-200 rounded-md text-green-500">
-                            ACCEPTED
-                          </div>
-                        );
-                      } else if (item.status === 'PENDING') {
-                        return (
-                          <div className="py-2 px-1 text-center text-sm bg-slate-200 rounded-md text-orange-600">
-                            PENDING
-                          </div>
-                        );
-                      } else if (item.status === 'REJECTED') {
-                        return (
-                          <div className="py-2 px-1 text-center text-sm bg-slate-200 rounded-md text-rose-600">
-                            REJECTED
-                          </div>
-                        );
-                      }
-                    })()}
-                  </Table.Cell>
-                  <Table.Cell>
-                    <span
-                      onClick={() =>
-                        router.push(
-                          `/staff/listapproveOwnership/${item.id}`
-                        )
-                      }
-                      className="text-sky-500 hover:underline cursor-pointer "
-                    >
-                      View detail
-                    </span>
-                  </Table.Cell>
-                </Table.Row>
-              );
-            })}
-          </Table.Body>
-        </Table>
-        <div className="flex py-5 overflow-x-auto sm:justify-center">
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={onPageChange}
-            showIcons
-          />
-        </div>
+              <Table.HeadCell>Type</Table.HeadCell>
+              <Table.HeadCell>Status</Table.HeadCell>
+              <Table.HeadCell className="w-[130px]">Action</Table.HeadCell>
+            </Table.Head>
+            <Table.Body className="divide-y">
+              {ownershipUserList?.content.map((item: any, index: number) => {
+                return (
+                  <Table.Row key={index} className="bg-white dark:border-gray-700 dark:bg-gray-800">
+                    <Table.Cell className="w-[250px]">
+                      {item?.property.resort?.resortName}
+                    </Table.Cell>
+                    <Table.Cell>{item.property.propertyName}</Table.Cell>
+                    <Table.Cell className="w-[140px]">{item.roomId}</Table.Cell>
+                    <Table.Cell>
+                      {item.user.fullName ? item.user.fullName : item.user.username}
+                    </Table.Cell>
+                    <Table.Cell>
+                      {item.type === 'DEEDED' ? 'Owner forever' : 'Owner a previod time'}
+                    </Table.Cell>
+                    <Table.Cell>
+                      {(() => {
+                        if (item.status === 'ACCEPTED') {
+                          return (
+                            <div className="py-2 px-1 text-sm text-center  bg-slate-200 rounded-md text-green-500">
+                              ACCEPTED
+                            </div>
+                          );
+                        } else if (item.status === 'PENDING') {
+                          return (
+                            <div className="py-2 px-1 text-center text-sm bg-slate-200 rounded-md text-orange-600">
+                              PENDING
+                            </div>
+                          );
+                        } else if (item.status === 'REJECTED') {
+                          return (
+                            <div className="py-2 px-1 text-center text-sm bg-slate-200 rounded-md text-rose-600">
+                              REJECTED
+                            </div>
+                          );
+                        }
+                      })()}
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Link
+                        href={`/staff/listapproveOwnership/${item.id}`}
+                        target="_blank"
+                        className="text-sky-500 hover:underline cursor-pointer"
+                      >
+                        View detail
+                      </Link>
+                    </Table.Cell>
+                  </Table.Row>
+                );
+              })}
+            </Table.Body>
+          </Table>
+        ) : (
+          <div className="w-full py-6 text-2xl font-bold flex items-center">Not have ownership</div>
+        )}
+        {ownershipUserList?.totalElements > ownershipUserList?.size && (
+          <div className="flex py-5 overflow-x-auto sm:justify-center">
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={onPageChange}
+              showIcons
+            />
+          </div>
+        )}
       </Fragment>
     </div>
   );

@@ -33,10 +33,12 @@ const CalendarAparment: React.FC<CalendarApartmentProps> = ({
       onChange={onChange}
       months={2}
       direction="horizontal"
-      minDate={minDate}
+      minDate={minDate > new Date() ? minDate : new Date()}
       maxDate={maxDate}
       disabledDates={disabledDates}
       className={`${className}`}
+      weekStartsOn={1}
+      weekdayDisplayFormat={'EEEEEE'}
     />
   );
 };

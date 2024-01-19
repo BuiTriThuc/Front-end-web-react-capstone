@@ -292,7 +292,7 @@ export default function ModalCreateOwnership() {
           </Select>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1">
         <InputComponent
           id="apartmentId"
           label="Apartment ID"
@@ -308,7 +308,10 @@ export default function ModalCreateOwnership() {
         <Select
           id="type"
           value={typeValue}
-          onChange={(e: ChangeEvent<HTMLSelectElement>) => handleChangeTypeValue(e.target.value)}
+          onChange={(e: ChangeEvent<HTMLSelectElement>) => {
+            setEndYear(startYear + 1);
+            handleChangeTypeValue(e.target.value);
+          }}
         >
           {type?.map((item: any) => (
             <option key={item.id} value={item.type}>
@@ -331,11 +334,13 @@ export default function ModalCreateOwnership() {
                   setStartYear(Number(e.target.value));
                 }}
               >
-                {arrayYear.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
+                {arrayYear
+                  .filter((date) => date >= new Date().getFullYear())
+                  .map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
               </Select>
             </div>
           </div>
@@ -397,18 +402,25 @@ export default function ModalCreateOwnership() {
           tooltipContent="This is the week you own in the year, for example if you own the 6th week in 2023, you enter 6. You can enter multiple weeks by separating the weeks with a comma. For example: 6, 10, 11"
         /> */}
         <>
-          <Checkbox indeterminate={indeterminate} onChange={onCheckAllChange} checked={checkAll}>
+          <Checkbox
+            className="mb-2"
+            indeterminate={indeterminate}
+            onChange={onCheckAllChange}
+            checked={checkAll}
+          >
             Select all
           </Checkbox>
           <br />
           <div>
             {/* <Checkbox.Group options={plainOptions} value={checkedList} onChange={onChange} /> */}
-            <Checkbox.Group style={{ width: '100%' }} onChange={onChange} value={checkedList}>
-              <Row gutter={24}>
+            <Checkbox.Group className="w-full" onChange={onChange} value={checkedList}>
+              <Row>
                 {plainOptions.map((e, i) => {
                   return (
                     <Col span={2} key={i}>
-                      <Checkbox value={e.value}>{e.label}</Checkbox>
+                      <Checkbox className="" value={e.value}>
+                        {e.label}
+                      </Checkbox>
                     </Col>
                   );
                 })}
