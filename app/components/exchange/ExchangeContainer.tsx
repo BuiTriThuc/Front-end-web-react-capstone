@@ -151,8 +151,8 @@ const ExchangeContainer: React.FC<ExchangeContainerProps> = ({
       && activeStep===0 && dayjs(range[0]?.endDate).isAfter(dayjs(range[0]?.startDate))){
       ExchangeApis.updateExchange(exchangeId,
         {
-          checkInDate: range[0]?.startDate?.toLocaleString(),
-          checkOutDate: range[0]?.endDate?.toLocaleString(),
+          checkInDate: range[0]?.startDate ? format(range[0].startDate, 'yyyy-MM-dd') : null,
+          checkOutDate: range[0]?.endDate ? format(range[0].endDate, 'yyyy-MM-dd') : null,
           totalMember: 1,
           guestList: null,
         } as ExchangeUpdatingRequest,
